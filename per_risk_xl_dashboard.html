@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Per-Risk XL Reinsurance Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@300;400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c14;
+    --surface: #111420;
+    --surface2: #171b2e;
+    --border: #1e2540;
+    --accent: #00d4ff;
+    --accent2: #7b5ea7;
+    --accent3: #ff6b6b;
+    --accent4: #00e5a0;
+    --accent5: #f5c842;
+    --text: #e8ecf5;
+    --text-muted: #6b7494;
+    --text-dim: #3a4060;
+    --gold: #c9a84c;
+    --glow: rgba(0,212,255,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1600px; margin: 0 auto; padding: 24px; }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left {}
+  .header-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+  .header-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(24px, 4vw, 48px);
+    font-weight: 900;
+    line-height: 1.05;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .formula-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 8px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--accent);
+    box-shadow: 0 0 20px rgba(0,212,255,0.1);
+  }
+  .formula-chip span { color: var(--text-muted); }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  .panel-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* INPUT CONTROLS */
+  .input-group { margin-bottom: 18px; }
+  .input-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    letter-spacing: 0.5px;
+  }
+  .input-label .formula-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--accent2);
+    opacity: 0.8;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  input[type="number"], input[type="text"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    padding: 10px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    margin: 8px 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(0,212,255,0.5);
+    cursor: pointer;
+  }
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  /* CLAIMS TABLE */
+  .claims-section { margin-top: 8px; }
+  .claims-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .claims-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+  .claims-table th {
+    text-align: left;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .claims-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(30,37,64,0.5);
+    color: var(--text);
+  }
+  .claims-table tr:hover td { background: rgba(0,212,255,0.03); }
+  .claims-table td input[type="number"] {
+    padding: 4px 8px;
+    font-size: 12px;
+    width: 100%;
+  }
+  .claims-table .risk-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: var(--surface2);
+    color: var(--text-muted);
+  }
+  .claims-table .recovery {
+    color: var(--accent4);
+    font-weight: 600;
+  }
+  .claims-table .excess {
+    color: var(--accent3);
+    font-size: 11px;
+  }
+
+  .btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .btn:hover { border-color: var(--text-muted); color: var(--text); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .btn-primary:hover { box-shadow: 0 0 20px rgba(0,212,255,0.3); }
+  .btn-danger { color: var(--accent3); border-color: var(--accent3); }
+  .btn-danger:hover { background: rgba(255,107,107,0.1); }
+  .btn-small { padding: 4px 10px; font-size: 10px; }
+
+  /* RIGHT COLUMN */
+  .right-col {
+    display: grid;
+    gap: 20px;
+  }
+
+  /* KPI ROW */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); border-color: var(--text-dim); }
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.c1::after { background: var(--accent); }
+  .kpi-card.c2::after { background: var(--accent4); }
+  .kpi-card.c3::after { background: var(--accent5); }
+  .kpi-card.c4::after { background: var(--accent3); }
+  .kpi-card.c5::after { background: var(--accent2); }
+  .kpi-card.c6::after { background: linear-gradient(90deg,var(--accent),var(--accent4)); }
+  .kpi-card.c7::after { background: var(--gold); }
+  .kpi-card.c8::after { background: var(--accent3); }
+
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(20px, 2.5vw, 32px);
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .kpi-card.c1 .kpi-value { color: var(--accent); }
+  .kpi-card.c2 .kpi-value { color: var(--accent4); }
+  .kpi-card.c3 .kpi-value { color: var(--accent5); }
+  .kpi-card.c4 .kpi-value { color: var(--accent3); }
+  .kpi-card.c5 .kpi-value { color: var(--accent2); }
+  .kpi-card.c6 .kpi-value { color: var(--accent); }
+  .kpi-card.c7 .kpi-value { color: var(--gold); }
+  .kpi-card.c8 .kpi-value { color: var(--accent3); }
+
+  .kpi-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* CHARTS AREA */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .chart-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  canvas { width: 100% !important; }
+
+  /* LAYER VISUALIZATION */
+  .layer-viz {
+    position: relative;
+    height: 80px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 12px 0;
+    display: flex;
+    align-items: stretch;
+  }
+  .layer-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    transition: width 0.5s ease;
+    position: relative;
+  }
+  .layer-seg-label {
+    writing-mode: horizontal-tb;
+    padding: 0 6px;
+    text-align: center;
+    font-size: 9px;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+  .seg-retention { background: rgba(107,116,148,0.3); color: var(--text-muted); }
+  .seg-layer { background: rgba(0,212,255,0.25); color: var(--accent); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+  .seg-excess { background: rgba(255,107,107,0.2); color: var(--accent3); }
+
+  /* LOSS TABLE */
+  .loss-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .loss-summary-table th {
+    text-align: right;
+    padding: 8px 12px;
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .loss-summary-table th:first-child { text-align: left; }
+  .loss-summary-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,37,64,0.4);
+    text-align: right;
+  }
+  .loss-summary-table td:first-child { text-align: left; color: var(--text-muted); font-size: 11px; }
+  .loss-summary-table .total-row td {
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 600;
+    padding-top: 12px;
+  }
+  .loss-summary-table .total-row td.highlight { color: var(--accent); }
+  .loss-summary-table td.pos { color: var(--accent4); }
+  .loss-summary-table td.neg { color: var(--accent3); }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-left {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+  .footer-right {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .header { flex-direction: column; gap: 16px; }
+    .header-right { align-items: flex-start; }
+  }
+
+  /* ANIMATE IN */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .panel, .kpi-card, .chart-container {
+    animation: fadeUp 0.4s ease both;
+  }
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+  .kpi-card:nth-child(5) { animation-delay: 0.25s; }
+  .kpi-card:nth-child(6) { animation-delay: 0.3s; }
+  .kpi-card:nth-child(7) { animation-delay: 0.35s; }
+  .kpi-card:nth-child(8) { animation-delay: 0.4s; }
+
+  .tag-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+  .tag-active { background: rgba(0,229,160,0.12); color: var(--accent4); border: 1px solid rgba(0,229,160,0.3); }
+  .tag-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  select option { background: #1a1e30; }
+
+  .event-limit-warning {
+    background: rgba(245,200,66,0.08);
+    border: 1px solid rgba(245,200,66,0.25);
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: var(--accent5);
+    margin-top: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    display: none;
+  }
+  .event-limit-warning.visible { display: block; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .section-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 2px;
+    height: 6px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-badge">Non-Proportional Reinsurance · Treaty Analytics</div>
+      <div class="header-title">Per-Risk XL Calculator</div>
+      <div class="header-subtitle">Excess of Loss Treaty · Retention &amp; Limit Modelling · Aggregate Loss Analysis</div>
+    </div>
+    <div class="header-right">
+      <div class="formula-chip"><span>R(X) = </span>min(max(X − a, 0), h)</div>
+      <div class="tag-status tag-active"><span class="tag-dot"></span>LIVE COMPUTATION</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: INPUT PANEL -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">Treaty Parameters</div>
+
+        <div class="input-group">
+          <div class="input-label">
+            Retention / Priority (a) <span class="formula-note">a in R(X)</span>
+          </div>
+          <div class="input-row">
+            <input type="number" id="retention" value="500000" min="0" step="50000" oninput="syncSlider('retention'); calculate();">
+          </div>
+          <input type="range" id="retentionSlider" min="0" max="5000000" step="50000" value="500000" oninput="syncInput('retention'); calculate();">
+          <div class="range-labels"><span>0</span><span>5M</span></div>
+        </div>
+
+        <div class="input-group">
+          <div class="input-label">
+            Limit / Cover (h) <span class="formula-note">h in R(X)</span>
+          </div>
+          <div class="input-row">
+            <input type="number" id="limit" value="1000000" min="0" step="50000" oninput="syncSlider('limit'); calculate();">
+          </div>
+          <input type="range" id="limitSlider" min="0" max="10000000" step="50000" value="1000000" oninput="syncInput('limit'); calculate();">
+          <div class="range-labels"><span>0</span><span>10M</span></div>
+        </div>
+
+        <div class="input-group">
+          <div class="input-label">Event Limit (optional) <span class="formula-note">cap per event</span></div>
+          <input type="number" id="eventLimit" value="0" min="0" step="100000" placeholder="0 = no limit" oninput="calculate();">
+        </div>
+
+        <div class="input-group">
+          <div class="input-label">Reinstatements</div>
+          <select id="reinstatements" onchange="calculate()">
+            <option value="0">None (0)</option>
+            <option value="1" selected>1 Reinstatement</option>
+            <option value="2">2 Reinstatements</option>
+            <option value="3">3 Reinstatements</option>
+          </select>
+        </div>
+
+        <hr class="divider">
+
+        <!-- LAYER VISUALIZATION -->
+        <div class="panel-title">Layer Structure</div>
+        <div class="layer-viz" id="layerViz">
+          <div class="layer-seg seg-retention" id="segRetention" style="width:33%">
+            <div class="layer-seg-label">Retention<br><span id="layerA">500K</span></div>
+          </div>
+          <div class="layer-seg seg-layer" id="segLayer" style="width:34%">
+            <div class="layer-seg-label">XL Cover<br><span id="layerH">1M</span></div>
+          </div>
+          <div class="layer-seg seg-excess" id="segExcess" style="width:33%">
+            <div class="layer-seg-label">Above Layer<br><span id="layerExc">—</span></div>
+          </div>
+        </div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-top:6px;">
+          Plafond (a+h): <span id="plafond" style="color:var(--text-muted)">1,500,000</span>
+        </div>
+
+        <hr class="divider">
+
+        <!-- CLAIMS INPUT -->
+        <div class="panel-title">Individual Claims</div>
+
+        <div class="claims-section">
+          <table class="claims-table" id="claimsTable">
+            <thead>
+              <tr>
+                <th>Risk</th>
+                <th>Claim (X)</th>
+                <th>Recovery R(X)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="claimsBody"></tbody>
+          </table>
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button class="btn btn-primary" onclick="addClaim()">+ Add Claim</button>
+            <button class="btn" onclick="addRandomClaims()">+ Sample Data</button>
+            <button class="btn btn-danger btn-small" onclick="clearClaims()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+      <!-- KPI ROW 1 -->
+      <div class="kpi-grid">
+        <div class="kpi-card c1">
+          <div class="kpi-label">Total Reinsurer Recovery</div>
+          <div class="kpi-value" id="kpiTotalRecovery">—</div>
+          <div class="kpi-sub">R = Σ R(X<sub>in</sub>)</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pbRecovery" style="width:0%;background:var(--accent)"></div></div>
+        </div>
+        <div class="kpi-card c2">
+          <div class="kpi-label">Net Cedant Retention</div>
+          <div class="kpi-value" id="kpiNetRetention">—</div>
+          <div class="kpi-sub">Total loss − Recovery</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pbCedant" style="width:0%;background:var(--accent4)"></div></div>
+        </div>
+        <div class="kpi-card c3">
+          <div class="kpi-label">Loss Cession Ratio</div>
+          <div class="kpi-value" id="kpiCessionRatio">—</div>
+          <div class="kpi-sub">Recovery / Gross Loss</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pbCession" style="width:0%;background:var(--accent5)"></div></div>
+        </div>
+        <div class="kpi-card c4">
+          <div class="kpi-label">Exhausted Claims</div>
+          <div class="kpi-value" id="kpiExhausted">—</div>
+          <div class="kpi-sub">X ≥ a + h (plafond)</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pbExhausted" style="width:0%;background:var(--accent3)"></div></div>
+        </div>
+        <div class="kpi-card c5">
+          <div class="kpi-label">Gross Total Loss</div>
+          <div class="kpi-value" id="kpiGrossLoss">—</div>
+          <div class="kpi-sub">Σ X<sub>in</sub> all claims</div>
+        </div>
+        <div class="kpi-card c6">
+          <div class="kpi-label">Avg Recovery per Claim</div>
+          <div class="kpi-value" id="kpiAvgRecovery">—</div>
+          <div class="kpi-sub">R / N claims</div>
+        </div>
+        <div class="kpi-card c7">
+          <div class="kpi-label">Layer Utilisation</div>
+          <div class="kpi-value" id="kpiLayerUtil">—</div>
+          <div class="kpi-sub">Avg R(X) / Limit h</div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="pbUtil" style="width:0%;background:var(--gold)"></div></div>
+        </div>
+        <div class="kpi-card c8">
+          <div class="kpi-label">Above-Layer Exposure</div>
+          <div class="kpi-value" id="kpiAboveLayer">—</div>
+          <div class="kpi-sub">Σ max(X−a−h, 0)</div>
+        </div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="charts-grid">
+        <div class="chart-container">
+          <div class="chart-title">Claim Allocation — Retention vs Recovery vs Excess</div>
+          <canvas id="stackedChart" height="220"></canvas>
+        </div>
+        <div class="chart-container">
+          <div class="chart-title">Recovery Function R(X) — Layer Profile</div>
+          <canvas id="profileChart" height="220"></canvas>
+        </div>
+        <div class="chart-container">
+          <div class="chart-title">Loss Distribution by Severity Band</div>
+          <canvas id="bandChart" height="220"></canvas>
+        </div>
+        <div class="chart-container">
+          <div class="chart-title">Cession Ratio by Individual Claim</div>
+          <canvas id="cessionChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- LOSS SUMMARY TABLE -->
+      <div class="panel">
+        <div class="panel-title">Aggregate Loss Summary</div>
+        <table class="loss-summary-table" id="summaryTable">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Amount</th>
+              <th>% of Gross</th>
+              <th>Claims Affected</th>
+            </tr>
+          </thead>
+          <tbody id="summaryBody">
+            <tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:20px;font-size:11px;">Add claims and configure treaty to see summary</td></tr>
+          </tbody>
+        </table>
+
+        <div class="event-limit-warning" id="eventWarning">
+          ⚠ Event limit is active. Some recoveries may be capped per event.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-left">PER-RISK XL REINSURANCE CALCULATOR · NON-PROPORTIONAL TREATY ANALYSIS</div>
+    <div class="footer-right" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);">R(X) = min(max(X − a, 0), h) &nbsp;|&nbsp; Master Thesis Reference Tool</div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ─── STATE ───────────────────────────────────────────────
+let claims = [];
+let claimCounter = 0;
+let stackedChart, profileChart, bandChart, cessionChart;
+
+const fmt = (n) => {
+  if (n === undefined || n === null || isNaN(n)) return '—';
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toLocaleString('en-US', {maximumFractionDigits: 0});
+};
+const pct = (v) => isNaN(v) ? '—' : (v*100).toFixed(1) + '%';
+
+function getParams() {
+  return {
+    a: parseFloat(document.getElementById('retention').value) || 0,
+    h: parseFloat(document.getElementById('limit').value) || 0,
+    el: parseFloat(document.getElementById('eventLimit').value) || 0,
+    ri: parseInt(document.getElementById('reinstatements').value) || 0,
+  };
+}
+
+// Per-risk XL formula
+function recovery(X, a, h) {
+  return Math.min(Math.max(X - a, 0), h);
+}
+
+// ─── SLIDER SYNC ─────────────────────────────────────────
+function syncSlider(id) {
+  const v = document.getElementById(id).value;
+  document.getElementById(id + 'Slider').value = v;
+}
+function syncInput(id) {
+  const v = document.getElementById(id + 'Slider').value;
+  document.getElementById(id).value = v;
+}
+
+// ─── CLAIMS MANAGEMENT ───────────────────────────────────
+function addClaim(amount, riskName) {
+  const id = ++claimCounter;
+  claims.push({ id, amount: amount || 800000, risk: riskName || 'Risk ' + id });
+  renderClaimsTable();
+  calculate();
+}
+
+function addRandomClaims() {
+  const samples = [
+    { risk: 'Property A', amount: 320000 },
+    { risk: 'Property B', amount: 750000 },
+    { risk: 'Marine C',   amount: 1200000 },
+    { risk: 'Fire D',     amount: 480000 },
+    { risk: 'Liability E',amount: 1850000 },
+    { risk: 'Property F', amount: 2400000 },
+    { risk: 'Marine G',   amount: 600000 },
+  ];
+  claims = [];
+  claimCounter = 0;
+  samples.forEach(s => { claimCounter++; claims.push({ id: claimCounter, amount: s.amount, risk: s.risk }); });
+  renderClaimsTable();
+  calculate();
+}
+
+function removeClaim(id) {
+  claims = claims.filter(c => c.id !== id);
+  renderClaimsTable();
+  calculate();
+}
+
+function updateClaim(id, field, value) {
+  const c = claims.find(c => c.id === id);
+  if (c) c[field] = field === 'amount' ? parseFloat(value) || 0 : value;
+  calculate();
+}
+
+function clearClaims() {
+  claims = [];
+  claimCounter = 0;
+  renderClaimsTable();
+  calculate();
+}
+
+function renderClaimsTable() {
+  const { a, h } = getParams();
+  const tbody = document.getElementById('claimsBody');
+  if (claims.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-dim);font-size:11px;padding:16px 10px;text-align:center;">No claims — add claim or use sample data</td></tr>';
+    return;
+  }
+  tbody.innerHTML = claims.map(c => {
+    const R = recovery(c.amount, a, h);
+    const isExhausted = c.amount >= a + h;
+    return `<tr>
+      <td><span class="risk-tag">${c.risk}</span></td>
+      <td><input type="number" value="${c.amount}" min="0" step="10000" onchange="updateClaim(${c.id},'amount',this.value);renderClaimsTable();calculate();"></td>
+      <td class="recovery">${fmt(R)} ${isExhausted ? '<span class="excess" title="Layer exhausted">★FULL</span>' : ''}</td>
+      <td><button class="btn btn-danger btn-small" onclick="removeClaim(${c.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── MAIN CALCULATION ────────────────────────────────────
+function calculate() {
+  const { a, h, el } = getParams();
+
+  // Update layer viz
+  const plafond = a + h;
+  document.getElementById('plafond').textContent = plafond.toLocaleString('en-US');
+  document.getElementById('layerA').textContent = fmt(a);
+  document.getElementById('layerH').textContent = fmt(h);
+  document.getElementById('layerExc').textContent = '> ' + fmt(plafond);
+
+  const total = a + h + (h * 0.5); // visual extent
+  const pA = Math.min(a / total * 100, 60);
+  const pH = Math.min(h / total * 100, 60);
+  const pE = Math.max(100 - pA - pH, 10);
+  document.getElementById('segRetention').style.width = pA + '%';
+  document.getElementById('segLayer').style.width = pH + '%';
+  document.getElementById('segExcess').style.width = pE + '%';
+
+  if (claims.length === 0) {
+    ['kpiTotalRecovery','kpiNetRetention','kpiCessionRatio','kpiExhausted',
+     'kpiGrossLoss','kpiAvgRecovery','kpiLayerUtil','kpiAboveLayer'].forEach(id => {
+       document.getElementById(id).textContent = '—';
+    });
+    ['pbRecovery','pbCedant','pbCession','pbExhausted','pbUtil'].forEach(id => {
+      document.getElementById(id).style.width = '0%';
+    });
+    renderSummaryTable(null);
+    updateCharts([], a, h);
+    return;
+  }
+
+  // Calculate per-claim
+  let totalGross = 0, totalRecovery = 0, totalRetained = 0, totalAbove = 0;
+  let exhaustedCount = 0;
+  const calcClaims = claims.map(c => {
+    const X = c.amount;
+    const R = recovery(X, a, h);
+    const ret = Math.min(X, a);
+    const above = Math.max(X - plafond, 0);
+    if (X >= plafond) exhaustedCount++;
+    totalGross += X;
+    totalRecovery += R;
+    totalRetained += ret;
+    totalAbove += above;
+    return { ...c, X, R, ret, above };
+  });
+
+  totalRetained = totalGross - totalRecovery;
+  const cessionRatio = totalGross > 0 ? totalRecovery / totalGross : 0;
+  const avgRecovery = claims.length > 0 ? totalRecovery / claims.length : 0;
+  const avgLayerUtil = h > 0 ? (totalRecovery / claims.length) / h : 0;
+
+  // Update KPIs
+  document.getElementById('kpiTotalRecovery').textContent = fmt(totalRecovery);
+  document.getElementById('kpiNetRetention').textContent = fmt(totalRetained);
+  document.getElementById('kpiCessionRatio').textContent = pct(cessionRatio);
+  document.getElementById('kpiExhausted').textContent = exhaustedCount + ' / ' + claims.length;
+  document.getElementById('kpiGrossLoss').textContent = fmt(totalGross);
+  document.getElementById('kpiAvgRecovery').textContent = fmt(avgRecovery);
+  document.getElementById('kpiLayerUtil').textContent = pct(Math.min(avgLayerUtil,1));
+  document.getElementById('kpiAboveLayer').textContent = fmt(totalAbove);
+
+  // Progress bars
+  document.getElementById('pbRecovery').style.width = Math.min(cessionRatio*100,100) + '%';
+  document.getElementById('pbCedant').style.width = Math.min((1-cessionRatio)*100,100) + '%';
+  document.getElementById('pbCession').style.width = Math.min(cessionRatio*100,100) + '%';
+  document.getElementById('pbExhausted').style.width = Math.min(exhaustedCount/claims.length*100,100) + '%';
+  document.getElementById('pbUtil').style.width = Math.min(avgLayerUtil*100,100) + '%';
+
+  // Event limit warning
+  const ew = document.getElementById('eventWarning');
+  ew.classList.toggle('visible', el > 0);
+
+  renderSummaryTable({ totalGross, totalRecovery, totalRetained, totalAbove, exhaustedCount, cessionRatio });
+  updateCharts(calcClaims, a, h);
+}
+
+// ─── SUMMARY TABLE ───────────────────────────────────────
+function renderSummaryTable(data) {
+  const tbody = document.getElementById('summaryBody');
+  if (!data) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:20px;font-size:11px;">Add claims to see summary</td></tr>';
+    return;
+  }
+  const { totalGross, totalRecovery, totalRetained, totalAbove, exhaustedCount, cessionRatio } = data;
+  const n = claims.length;
+  const nInLayer = claims.filter(c => { const {a,h} = getParams(); return c.amount > a && c.amount < a+h; }).length;
+  const nBelow = claims.filter(c => c.amount <= getParams().a).length;
+  tbody.innerHTML = `
+    <tr>
+      <td>Below Retention (X ≤ a)</td>
+      <td class="pos">0</td>
+      <td>0.0%</td>
+      <td>${nBelow}</td>
+    </tr>
+    <tr>
+      <td>Cedant Retention (min(X, a))</td>
+      <td>${fmt(totalRetained - totalAbove)}</td>
+      <td>${pct((totalRetained - totalAbove) / totalGross)}</td>
+      <td>${n - nBelow}</td>
+    </tr>
+    <tr>
+      <td>Reinsurer Recovery — XL Layer</td>
+      <td class="pos">${fmt(totalRecovery)}</td>
+      <td class="pos">${pct(cessionRatio)}</td>
+      <td>${n - nBelow}</td>
+    </tr>
+    <tr>
+      <td>Above Plafond (X > a + h)</td>
+      <td class="neg">${fmt(totalAbove)}</td>
+      <td class="neg">${pct(totalAbove / totalGross)}</td>
+      <td>${exhaustedCount}</td>
+    </tr>
+    <tr class="total-row">
+      <td>GROSS TOTAL LOSS</td>
+      <td class="highlight">${fmt(totalGross)}</td>
+      <td>100.0%</td>
+      <td>${n}</td>
+    </tr>
+  `;
+}
+
+// ─── CHARTS ──────────────────────────────────────────────
+const CHART_DEFAULTS = {
+  color: '#e8ecf5',
+  borderColor: '#1e2540',
+  plugins: {
+    legend: { labels: { color: '#6b7494', font: { family: 'IBM Plex Mono', size: 10 } } },
+    tooltip: {
+      backgroundColor: '#111420',
+      borderColor: '#1e2540',
+      borderWidth: 1,
+      titleColor: '#e8ecf5',
+      bodyColor: '#6b7494',
+      titleFont: { family: 'IBM Plex Mono', size: 11 },
+      bodyFont: { family: 'IBM Plex Mono', size: 10 },
+      callbacks: { label: ctx => ' ' + fmt(ctx.raw) }
+    }
+  },
+  scales: {
+    x: { grid: { color: '#1e2540' }, ticks: { color: '#6b7494', font: { family: 'IBM Plex Mono', size: 9 } } },
+    y: { grid: { color: '#1e2540' }, ticks: { color: '#6b7494', font: { family: 'IBM Plex Mono', size: 9 }, callback: v => fmt(v) } }
+  }
+};
+
+function updateCharts(calcClaims, a, h) {
+  updateStackedChart(calcClaims, a, h);
+  updateProfileChart(a, h);
+  updateBandChart(calcClaims, a, h);
+  updateCessionChart(calcClaims, a, h);
+}
+
+function updateStackedChart(calcClaims, a, h) {
+  const ctx = document.getElementById('stackedChart').getContext('2d');
+  if (stackedChart) stackedChart.destroy();
+
+  const labels = calcClaims.map(c => c.risk);
+  const retData = calcClaims.map(c => Math.min(c.X, a));
+  const recData = calcClaims.map(c => c.R);
+  const abvData = calcClaims.map(c => c.above);
+
+  stackedChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Retention', data: retData, backgroundColor: 'rgba(107,116,148,0.4)', borderWidth: 0 },
+        { label: 'XL Recovery', data: recData, backgroundColor: 'rgba(0,212,255,0.45)', borderWidth: 0 },
+        { label: 'Above Plafond', data: abvData, backgroundColor: 'rgba(255,107,107,0.4)', borderWidth: 0 },
+      ]
+    },
+    options: {
+      responsive: true, animation: { duration: 400 },
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { ...CHART_DEFAULTS.plugins.legend, position: 'bottom' } },
+      scales: {
+        x: { ...CHART_DEFAULTS.scales.x, stacked: true },
+        y: { ...CHART_DEFAULTS.scales.y, stacked: true }
+      }
+    }
+  });
+}
+
+function updateProfileChart(a, h) {
+  const ctx = document.getElementById('profileChart').getContext('2d');
+  if (profileChart) profileChart.destroy();
+
+  const plafond = a + h;
+  const maxX = plafond * 2.2;
+  const pts = 80;
+  const labels = [], rData = [], retData = [];
+  for (let i = 0; i <= pts; i++) {
+    const X = (maxX / pts) * i;
+    labels.push(fmt(X));
+    rData.push(recovery(X, a, h));
+    retData.push(Math.min(X, a));
+  }
+
+  profileChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Recovery R(X)',
+          data: rData,
+          borderColor: '#00d4ff',
+          backgroundColor: 'rgba(0,212,255,0.08)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0,
+          pointRadius: 0
+        },
+        {
+          label: 'Retention min(X,a)',
+          data: retData,
+          borderColor: 'rgba(107,116,148,0.6)',
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          fill: false,
+          tension: 0,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true, animation: { duration: 400 },
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { ...CHART_DEFAULTS.plugins.legend, position: 'bottom' } },
+      scales: { x: { ...CHART_DEFAULTS.scales.x, ticks: { maxTicksLimit: 8, ...CHART_DEFAULTS.scales.x.ticks } }, y: CHART_DEFAULTS.scales.y }
+    }
+  });
+}
+
+function updateBandChart(calcClaims, a, h) {
+  const ctx = document.getElementById('bandChart').getContext('2d');
+  if (bandChart) bandChart.destroy();
+
+  const plafond = a + h;
+  const bands = ['Below Retention', 'In Layer', 'Exhausted Layer'];
+  const counts = [0, 0, 0];
+  const totals = [0, 0, 0];
+
+  calcClaims.forEach(c => {
+    if (c.X <= a) { counts[0]++; totals[0] += c.X; }
+    else if (c.X < plafond) { counts[1]++; totals[1] += c.X; }
+    else { counts[2]++; totals[2] += c.X; }
+  });
+
+  bandChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: bands,
+      datasets: [{
+        label: 'Total Gross Loss',
+        data: totals,
+        backgroundColor: ['rgba(107,116,148,0.5)', 'rgba(0,212,255,0.5)', 'rgba(255,107,107,0.5)'],
+        borderWidth: 0,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, animation: { duration: 400 },
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { display: false } },
+      scales: { x: CHART_DEFAULTS.scales.x, y: CHART_DEFAULTS.scales.y }
+    }
+  });
+}
+
+function updateCessionChart(calcClaims, a, h) {
+  const ctx = document.getElementById('cessionChart').getContext('2d');
+  if (cessionChart) cessionChart.destroy();
+
+  const labels = calcClaims.map(c => c.risk);
+  const ratios = calcClaims.map(c => c.X > 0 ? +(c.R / c.X * 100).toFixed(1) : 0);
+  const colors = ratios.map(r => r > 60 ? 'rgba(0,212,255,0.7)' : r > 30 ? 'rgba(0,229,160,0.6)' : 'rgba(107,116,148,0.5)');
+
+  cessionChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Cession %',
+        data: ratios,
+        backgroundColor: colors,
+        borderWidth: 0,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, animation: { duration: 400 },
+      plugins: {
+        ...CHART_DEFAULTS.plugins,
+        legend: { display: false },
+        tooltip: { ...CHART_DEFAULTS.plugins.tooltip, callbacks: { label: ctx => ' ' + ctx.raw.toFixed(1) + '%' } }
+      },
+      scales: {
+        x: CHART_DEFAULTS.scales.x,
+        y: { ...CHART_DEFAULTS.scales.y, max: 100, ticks: { ...CHART_DEFAULTS.scales.y.ticks, callback: v => v + '%' } }
+      }
+    }
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+addRandomClaims();
+</script>
+</body>
+</html>
